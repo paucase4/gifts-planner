@@ -23,9 +23,17 @@ npx expo install --fix      # fix incompatible package versions
 
 Run lint and typecheck before declaring any task done.
 
+## Project instructions
+
+This app is a private gift and occasion planner for Android and iOS. It uses Firebase Authentication and Cloud Firestore with the Firebase JavaScript SDK so Expo Go remains available during development. The product definition, user flows, data model, and MVP backlog are in the parent workspace at `../docs/` when available. Read the relevant documents for the task at hand.
+
+Work only on the step or feature the user requests and stop for review when it is complete. Inspect the existing files first, preserve unrelated user changes, and avoid adding dependencies unless they solve a concrete need. Never put privileged credentials in the app; use `.env.example` for Firebase client configuration names and keep local environment files out of version control. Firebase client configuration is public and must be protected by Firestore Security Rules, not treated as a secret.
+
+The first release focuses on people, annual or one-time occasions, a chronological upcoming list, and gift ideas with optional notes, links, price, priority, and status. Photos, notifications, audio, and store integrations are later optional features. Do not implement later features without the user's request.
+
 ## Navigation & Routing
 
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
+- Use **Expo Router** for all navigation. This project currently uses the template's `app/` directory for routes — every route file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `app/`.
 - Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
 - Docs: https://docs.expo.dev/router/introduction.md
 

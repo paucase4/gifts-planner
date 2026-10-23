@@ -5,6 +5,8 @@ import { useEffect } from 'react';
 import 'react-native-reanimated';
 
 import { useColorScheme } from '@/components/useColorScheme';
+import { AuthProvider } from '@/features/auth/AuthProvider';
+import { QueryProvider } from '@/features/query/QueryProvider';
 
 export {
   // Catch any errors thrown by the Layout component.
@@ -39,7 +41,13 @@ export default function RootLayout() {
     return null;
   }
 
-  return <RootLayoutNav />;
+  return (
+    <AuthProvider>
+      <QueryProvider>
+        <RootLayoutNav />
+      </QueryProvider>
+    </AuthProvider>
+  );
 }
 
 function RootLayoutNav() {

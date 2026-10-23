@@ -1,0 +1,22 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{userId}/{collectionName}/{documentId} {
+      allow read, delete: if request.auth != null
+        && request.auth.uid == userId
+        && collectionName in ['people', 'occasions', 'gift_ideas']
+        && resource.data.owner_id == userId;
+
+      allow create: if request.auth != null
+        && request.auth.uid == userId
+        && collectionName in ['people', 'occasions', 'gift_ideas']
+        && request.resource.data.owner_id == userId;
+
+      allow update: if request.auth != null
+        && request.auth.uid == userId
+        && collectionName in ['people', 'occasions', 'gift_ideas']
+        && resource.data.owner_id == userId
+        && request.resource.data.owner_id == userId;
+    }
+  }
+}
