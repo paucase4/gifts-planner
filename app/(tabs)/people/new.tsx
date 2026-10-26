@@ -22,7 +22,14 @@ export default function NewPersonScreen() {
   const queryClient = useQueryClient();
   const form = useForm<PersonInput>({
     resolver: zodResolver(personSchema),
-    defaultValues: { name: '', notes: '' },
+    defaultValues: {
+      name: '',
+      notes: '',
+      likes: '',
+      dislikes: '',
+      needs: '',
+      mentioned: '',
+    },
   });
   const createMutation = useMutation({
     mutationFn: createPerson,
@@ -54,6 +61,41 @@ export default function NewPersonScreen() {
           />
         )}
       />
+      <Text style={styles.sectionLabel}>Pistes per triar regals</Text>
+      {(
+        [
+          ['likes', 'Li agrada (opcional)', 'Interessos, aficions o marques'],
+          [
+            'dislikes',
+            'Prefereix evitar (opcional)',
+            'Coses que no li agraden',
+          ],
+          ['needs', 'Necessita o desitja (opcional)', 'Idees que ha comentat'],
+          [
+            'mentioned',
+            'Ho ha mencionat (opcional)',
+            'Frases o pistes per recordar',
+          ],
+        ] as const
+      ).map(([name, label, placeholder]) => (
+        <Controller
+          control={form.control}
+          key={name}
+          name={name}
+          render={({ field, fieldState }) => (
+            <TextField
+              error={fieldState.error?.message}
+              label={label}
+              multiline
+              onBlur={field.onBlur}
+              onChangeText={field.onChange}
+              placeholder={placeholder}
+              textAlignVertical="top"
+              value={field.value ?? ''}
+            />
+          )}
+        />
+      ))}
       <Controller
         control={form.control}
         name="notes"
@@ -90,6 +132,12 @@ const styles = StyleSheet.create({
     color: theme.colors.text,
     fontSize: theme.typography.subtitle,
     fontWeight: '700',
+  },
+  sectionLabel: {
+    color: theme.colors.text,
+    fontSize: theme.typography.subtitle,
+    fontWeight: '700',
+    marginTop: theme.spacing.sm,
   },
   error: { color: theme.colors.error, lineHeight: 20 },
 });

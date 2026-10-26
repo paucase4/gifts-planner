@@ -60,7 +60,14 @@ function EditPersonForm({
   const queryClient = useQueryClient();
   const form = useForm<PersonInput>({
     resolver: zodResolver(personSchema),
-    defaultValues: { name: person.name, notes: person.notes ?? '' },
+    defaultValues: {
+      name: person.name,
+      notes: person.notes ?? '',
+      likes: person.likes ?? '',
+      dislikes: person.dislikes ?? '',
+      needs: person.needs ?? '',
+      mentioned: person.mentioned ?? '',
+    },
   });
   const mutation = useMutation({
     mutationFn: (input: PersonInput) => updatePerson(person.id, input),
@@ -91,6 +98,32 @@ function EditPersonForm({
           />
         )}
       />
+      <Text style={styles.sectionLabel}>Pistes per triar regals</Text>
+      {(
+        [
+          ['likes', 'Li agrada (opcional)'],
+          ['dislikes', 'Prefereix evitar (opcional)'],
+          ['needs', 'Necessita o desitja (opcional)'],
+          ['mentioned', 'Ho ha mencionat (opcional)'],
+        ] as const
+      ).map(([name, label]) => (
+        <Controller
+          control={form.control}
+          key={name}
+          name={name}
+          render={({ field, fieldState }) => (
+            <TextField
+              error={fieldState.error?.message}
+              label={label}
+              multiline
+              onBlur={field.onBlur}
+              onChangeText={field.onChange}
+              textAlignVertical="top"
+              value={field.value ?? ''}
+            />
+          )}
+        />
+      ))}
       <Controller
         control={form.control}
         name="notes"
@@ -122,5 +155,11 @@ function EditPersonForm({
 
 const styles = StyleSheet.create({
   content: { gap: theme.spacing.lg },
+  sectionLabel: {
+    color: theme.colors.text,
+    fontSize: theme.typography.subtitle,
+    fontWeight: '700',
+    marginTop: theme.spacing.sm,
+  },
   error: { color: theme.colors.error },
 });

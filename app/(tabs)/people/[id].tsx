@@ -34,8 +34,12 @@ import type { GiftStatus, OccasionRow } from '@/types/database';
 
 const statusLabels: Record<GiftStatus, string> = {
   idea: 'Idea',
+  planned: 'Planificat',
   purchased: 'Comprat',
+  booked: 'Reservat',
+  prepared: 'Preparat',
   given: 'Regalat',
+  completed: 'Completat',
   discarded: 'Descartat',
 };
 
@@ -182,6 +186,22 @@ export default function PersonDetailScreen() {
         </View>
         <Text style={styles.title}>{person.name}</Text>
         {person.notes ? <Text style={styles.notes}>{person.notes}</Text> : null}
+        {person.likes || person.dislikes || person.needs || person.mentioned ? (
+          <View style={styles.hints}>
+            {person.likes ? (
+              <Hint label="Li agrada" value={person.likes} />
+            ) : null}
+            {person.dislikes ? (
+              <Hint label="Prefereix evitar" value={person.dislikes} />
+            ) : null}
+            {person.needs ? (
+              <Hint label="Necessita" value={person.needs} />
+            ) : null}
+            {person.mentioned ? (
+              <Hint label="Ho ha mencionat" value={person.mentioned} />
+            ) : null}
+          </View>
+        ) : null}
         <View style={styles.headingActions}>
           <Button
             label="Edita persona"
@@ -269,16 +289,26 @@ export default function PersonDetailScreen() {
       />
       <Text style={styles.filterLabel}>Filtra per estat</Text>
       <View style={styles.filters}>
-        {(['all', 'idea', 'purchased', 'given', 'discarded'] as const).map(
-          (status) => (
-            <FilterChip
-              key={status}
-              label={status === 'all' ? 'Tots' : statusLabels[status]}
-              selected={giftStatusFilter === status}
-              onPress={() => setGiftStatusFilter(status)}
-            />
-          ),
-        )}
+        {(
+          [
+            'all',
+            'idea',
+            'planned',
+            'purchased',
+            'booked',
+            'prepared',
+            'given',
+            'completed',
+            'discarded',
+          ] as const
+        ).map((status) => (
+          <FilterChip
+            key={status}
+            label={status === 'all' ? 'Tots' : statusLabels[status]}
+            selected={giftStatusFilter === status}
+            onPress={() => setGiftStatusFilter(status)}
+          />
+        ))}
       </View>
       {occasionsQuery.data && occasionsQuery.data.length > 0 ? (
         <>
@@ -316,18 +346,28 @@ export default function PersonDetailScreen() {
           visibleGifts.map((gift) => {
             const nextStatus: GiftStatus =
               gift.status === 'idea'
-                ? 'purchased'
-                : gift.status === 'purchased'
-                  ? 'given'
-                  : 'given';
+                ? 'planned'
+                : gift.status === 'planned'
+                  ? 'purchased'
+                  : gift.status === 'purchased'
+                    ? 'given'
+                    : gift.status === 'booked'
+                      ? 'completed'
+                      : gift.status === 'prepared'
+                        ? 'completed'
+                        : 'completed';
             const nextStatusLabel =
               gift.status === 'idea'
-                ? 'Marca comprat'
-                : gift.status === 'purchased'
-                  ? 'Marca regalat'
-                  : gift.status === 'given'
-                    ? 'Regalat ✓'
-                    : 'Recupera idea';
+                ? 'Planifica'
+                : gift.status === 'planned'
+                  ? 'Marca comprat'
+                  : gift.status === 'purchased'
+                    ? 'Marca regalat'
+                    : gift.status === 'given' || gift.status === 'completed'
+                      ? 'Completat ✓'
+                      : gift.status === 'discarded'
+                        ? 'Recupera idea'
+                        : 'Marca completat';
 
             return (
               <Card key={gift.id} style={styles.giftCard}>
@@ -337,6 +377,11 @@ export default function PersonDetailScreen() {
                 </View>
                 {gift.notes ? (
                   <Text style={styles.itemSubtext}>{gift.notes}</Text>
+                ) : null}
+                {gift.category ? (
+                  <Text style={styles.category}>
+                    {categoryLabels[gift.category]}
+                  </Text>
                 ) : null}
                 {gift.estimated_price != null ? (
                   <Text style={styles.itemSubtext}>
@@ -461,6 +506,26 @@ function FilterChip({
   );
 }
 
+function Hint({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.hint}>
+      <Text style={styles.hintLabel}>{label}</Text>
+      <Text style={styles.hintValue}>{value}</Text>
+    </View>
+  );
+}
+
+const categoryLabels = {
+  product: 'Producte',
+  travel: 'Viatge',
+  experience: 'Experiència',
+  meal: 'Menjar o sortida',
+  service: 'Servei',
+  handmade: 'Fet a mà',
+  time: 'Temps junts',
+  other: 'Altre',
+} as const;
+
 const styles = StyleSheet.create({
   content: { gap: theme.spacing.md },
   heading: {
@@ -487,6 +552,22 @@ const styles = StyleSheet.create({
   notes: {
     color: theme.colors.textMuted,
     fontSize: theme.typography.body,
+    textAlign: 'center',
+  },
+  hints: {
+    alignSelf: 'stretch',
+    gap: theme.spacing.sm,
+    marginTop: theme.spacing.sm,
+  },
+  hint: { gap: 2 },
+  hintLabel: {
+    color: theme.colors.primary,
+    fontSize: theme.typography.caption,
+    fontWeight: '700',
+  },
+  hintValue: {
+    color: theme.colors.textMuted,
+    fontSize: theme.typography.bodySmall,
     textAlign: 'center',
   },
   headingActions: {
@@ -568,6 +649,11 @@ const styles = StyleSheet.create({
     color: theme.colors.accent,
     fontSize: theme.typography.caption,
     fontWeight: '700',
+  },
+  category: {
+    color: theme.colors.primary,
+    fontSize: theme.typography.caption,
+    fontWeight: '600',
   },
   muted: { opacity: 0.65 },
   error: { color: theme.colors.error },

@@ -4,6 +4,7 @@ import test from 'node:test';
 import { expandOccasionRange } from '../features/occasions/date-utils.ts';
 import { occasionSchema } from '../features/occasions/occasion-schema.ts';
 import { giftIdeaSchema } from '../features/gifts/gift-schema.ts';
+import { personSchema } from '../features/people/person-schema.ts';
 
 function yearlyOccasion(month, day) {
   return {
@@ -57,6 +58,41 @@ test('els camps opcionals de regal no impedeixen desar una idea', () => {
       status: 'idea',
     }).success,
     true,
+  );
+});
+
+test('les idees admeten categories no físiques i estats de preparació', () => {
+  assert.equal(
+    giftIdeaSchema.safeParse({
+      title: 'Cap de setmana junts',
+      category: 'travel',
+      status: 'planned',
+      priority: 'normal',
+    }).success,
+    true,
+  );
+  assert.equal(
+    giftIdeaSchema.safeParse({
+      title: 'Cuinar plegats',
+      category: 'time',
+      status: 'completed',
+      priority: 'low',
+    }).success,
+    true,
+  );
+});
+
+test('les preferències personals són opcionals i es validen', () => {
+  assert.equal(personSchema.safeParse({ name: 'Laia' }).success, true);
+  assert.equal(
+    personSchema.safeParse({ name: 'Laia', likes: 'Música i muntanya' })
+      .success,
+    true,
+  );
+  assert.equal(
+    personSchema.safeParse({ name: 'Laia', dislikes: 'x'.repeat(1001) })
+      .success,
+    false,
   );
 });
 

@@ -69,6 +69,7 @@ export async function updateOccasion(
   const reference = await userDocument('occasions', occasionId);
   const current = await getDoc(reference);
   if (!current.exists()) throw new Error('No s’ha trobat aquesta ocasió.');
+  await getPerson(current.data().person_id);
   await updateDoc(reference, {
     title: input.title,
     recurrence: input.recurrence,

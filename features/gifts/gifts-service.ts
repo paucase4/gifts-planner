@@ -20,6 +20,15 @@ import type { GiftIdeaRow, GiftStatus } from '@/types/database';
 
 import type { GiftIdeaInput } from './gift-schema';
 
+function normalizeGift(data: Omit<GiftIdeaRow, 'id'>, id: string): GiftIdeaRow {
+  return {
+    ...data,
+    id,
+    category: data.category ?? null,
+    occasion_id: data.occasion_id ?? null,
+  };
+}
+
 async function validateRelations(
   personId: string,
   occasionId?: string,
@@ -44,7 +53,7 @@ export async function listPersonGiftIdeas(
       orderBy('created_at', 'desc'),
     ),
   );
-  return snapshot.docs.map((item) => ({ ...item.data(), id: item.id }));
+  return snapshot.docs.map((item) => normalizeGift(item.data(), item.id));
 }
 
 export async function createGiftIdea(
@@ -61,6 +70,7 @@ export async function createGiftIdea(
     person_id: personId,
     occasion_id: occasionId || null,
     title: input.title,
+    category: input.category || null,
     notes: input.notes || null,
     product_url: input.product_url || null,
     estimated_price: input.estimated_price ?? null,
@@ -82,9 +92,12 @@ export async function updateGiftStatus(
   const reference = await userDocument('gift_ideas', giftIdeaId);
   const existing = await getDoc(reference);
   if (!existing.exists()) throw new Error('No s’ha trobat aquesta idea.');
+  if (existing.data().owner_id !== (await requireUserId())) {
+    throw new Error('No tens accés a aquesta idea.');
+  }
   await updateDoc(reference, { status, updated_at: new Date().toISOString() });
   const updated = await getDoc(reference);
-  return { ...updated.data(), id: updated.id } as GiftIdeaRow;
+  return normalizeGift(updated.data() as Omit<GiftIdeaRow, 'id'>, updated.id);
 }
 
 export async function updateGiftIdea(
@@ -95,10 +108,14 @@ export async function updateGiftIdea(
   const reference = await userDocument('gift_ideas', giftIdeaId);
   const existing = await getDoc(reference);
   if (!existing.exists()) throw new Error('No s’ha trobat aquesta idea.');
+  if (existing.data().owner_id !== (await requireUserId())) {
+    throw new Error('No tens accés a aquesta idea.');
+  }
   await validateRelations(existing.data().person_id, occasionId);
   await updateDoc(reference, {
     occasion_id: occasionId || null,
     title: input.title,
+    category: input.category || null,
     notes: input.notes || null,
     product_url: input.product_url || null,
     estimated_price: input.estimated_price ?? null,
@@ -108,9 +125,15 @@ export async function updateGiftIdea(
     updated_at: new Date().toISOString(),
   });
   const updated = await getDoc(reference);
-  return { ...updated.data(), id: updated.id } as GiftIdeaRow;
+  return normalizeGift(updated.data() as Omit<GiftIdeaRow, 'id'>, updated.id);
 }
 
 export async function deleteGiftIdea(giftIdeaId: string): Promise<void> {
-  await deleteDoc(await userDocument('gift_ideas', giftIdeaId));
+  const reference = await userDocument('gift_ideas', giftIdeaId);
+  const existing = await getDoc(reference);
+  if (!existing.exists()) throw new Error('No s’ha trobat aquesta idea.');
+  if (existing.data().owner_id !== (await requireUserId())) {
+    throw new Error('No tens accés a aquesta idea.');
+  }
+  await deleteDoc(reference);
 }

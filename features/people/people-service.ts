@@ -22,17 +22,29 @@ import type { GiftIdeaRow, OccasionRow, PersonRow } from '@/types/database';
 
 import type { PersonInput } from './person-schema';
 
+function normalizePerson(data: Omit<PersonRow, 'id'>, id: string): PersonRow {
+  return {
+    ...data,
+    id,
+    notes: data.notes ?? null,
+    likes: data.likes ?? null,
+    dislikes: data.dislikes ?? null,
+    needs: data.needs ?? null,
+    mentioned: data.mentioned ?? null,
+  };
+}
+
 export async function listPeople(): Promise<PersonRow[]> {
   const people = await userCollection<PersonRow>('people');
   const snapshot = await getDocs(query(people, orderBy('name')));
-  return snapshot.docs.map((item) => ({ ...item.data(), id: item.id }));
+  return snapshot.docs.map((item) => normalizePerson(item.data(), item.id));
 }
 
 export async function getPerson(personId: string): Promise<PersonRow> {
   const reference = await userDocument('people', personId);
   const snapshot = await getDoc(reference);
   if (!snapshot.exists()) throw new Error('No s’ha trobat aquesta persona.');
-  return { ...snapshot.data(), id: snapshot.id } as PersonRow;
+  return normalizePerson(snapshot.data() as Omit<PersonRow, 'id'>, snapshot.id);
 }
 
 export async function createPerson(input: PersonInput): Promise<PersonRow> {
@@ -43,6 +55,10 @@ export async function createPerson(input: PersonInput): Promise<PersonRow> {
     owner_id: ownerId,
     name: input.name,
     notes: input.notes || null,
+    likes: input.likes || null,
+    dislikes: input.dislikes || null,
+    needs: input.needs || null,
+    mentioned: input.mentioned || null,
     created_at: now,
     updated_at: now,
   };
@@ -60,6 +76,10 @@ export async function updatePerson(
   await updateDoc(reference, {
     name: input.name,
     notes: input.notes || null,
+    likes: input.likes || null,
+    dislikes: input.dislikes || null,
+    needs: input.needs || null,
+    mentioned: input.mentioned || null,
     updated_at: new Date().toISOString(),
   });
   return getPerson(personId);

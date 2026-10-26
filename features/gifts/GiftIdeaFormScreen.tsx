@@ -18,7 +18,12 @@ import {
   type GiftIdeaInput,
 } from '@/features/gifts/gift-schema';
 import { queryKeys } from '@/features/query/query-keys';
-import type { GiftIdeaRow, GiftPriority, GiftStatus } from '@/types/database';
+import type {
+  GiftCategory,
+  GiftIdeaRow,
+  GiftPriority,
+  GiftStatus,
+} from '@/types/database';
 
 type GiftIdeaFormScreenProps = {
   personId: string;
@@ -34,9 +39,23 @@ const priorities: { value: GiftPriority; label: string }[] = [
 
 const statuses: { value: GiftStatus; label: string }[] = [
   { value: 'idea', label: 'Idea' },
+  { value: 'planned', label: 'Planificat' },
   { value: 'purchased', label: 'Comprat' },
+  { value: 'booked', label: 'Reservat' },
+  { value: 'prepared', label: 'Preparat' },
   { value: 'given', label: 'Regalat' },
+  { value: 'completed', label: 'Completat' },
   { value: 'discarded', label: 'Descartat' },
+];
+const categories: { value: GiftCategory; label: string }[] = [
+  { value: 'product', label: 'Producte' },
+  { value: 'travel', label: 'Viatge' },
+  { value: 'experience', label: 'Experiència' },
+  { value: 'meal', label: 'Menjar o sortida' },
+  { value: 'service', label: 'Servei' },
+  { value: 'handmade', label: 'Fet a mà' },
+  { value: 'time', label: 'Temps junts' },
+  { value: 'other', label: 'Altre' },
 ];
 
 export function GiftIdeaFormScreen({
@@ -55,6 +74,7 @@ export function GiftIdeaFormScreen({
     defaultValues: giftIdea
       ? {
           title: giftIdea.title,
+          category: giftIdea.category ?? null,
           notes: giftIdea.notes ?? '',
           product_url: giftIdea.product_url ?? '',
           estimated_price: giftIdea.estimated_price,
@@ -64,6 +84,7 @@ export function GiftIdeaFormScreen({
         }
       : {
           title: '',
+          category: null,
           notes: '',
           product_url: '',
           estimated_price: null,
@@ -95,6 +116,11 @@ export function GiftIdeaFormScreen({
     name: 'priority',
     defaultValue: 'normal',
   });
+  const category = useWatch({
+    control: form.control,
+    name: 'category',
+    defaultValue: null,
+  });
   const status = useWatch({
     control: form.control,
     name: 'status',
@@ -117,6 +143,14 @@ export function GiftIdeaFormScreen({
             value={field.value}
           />
         )}
+      />
+      <ChoiceGroup
+        label="Tipus (opcional)"
+        options={categories}
+        value={category as GiftCategory}
+        onChange={(value) =>
+          form.setValue('category', value, { shouldValidate: true })
+        }
       />
       <Controller
         control={form.control}
