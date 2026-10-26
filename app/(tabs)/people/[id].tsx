@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { FeedbackState } from '@/components/ui/FeedbackState';
 import { Screen } from '@/components/ui/Screen';
+import { SectionHeader } from '@/components/ui/SectionHeader';
 import { theme } from '@/constants/theme';
 import { useAuth } from '@/features/auth/AuthProvider';
 import {
@@ -193,15 +194,11 @@ export default function PersonDetailScreen() {
         </View>
       </View>
 
-      <View style={styles.sectionHeading}>
-        <Text style={styles.sectionTitle}>Ocasions</Text>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push(`/(tabs)/people/${id}/occasion-new`)}
-        >
-          <Text style={styles.actionLink}>+ Afegeix</Text>
-        </Pressable>
-      </View>
+      <SectionHeader
+        title="Ocasions"
+        actionLabel="+ Afegeix"
+        onAction={() => router.push(`/(tabs)/people/${id}/occasion-new`)}
+      />
       {occasionsQuery.isPending ? (
         <FeedbackState kind="loading" title="Carregant ocasions…" />
       ) : occasionsQuery.data?.length ? (
@@ -265,15 +262,11 @@ export default function PersonDetailScreen() {
         />
       )}
 
-      <View style={styles.sectionHeading}>
-        <Text style={styles.sectionTitle}>Idees de regal</Text>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push(`/(tabs)/people/${id}/gift-new`)}
-        >
-          <Text style={styles.actionLink}>+ Afegeix</Text>
-        </Pressable>
-      </View>
+      <SectionHeader
+        title="Idees de regal"
+        actionLabel="+ Afegeix"
+        onAction={() => router.push(`/(tabs)/people/${id}/gift-new`)}
+      />
       <Text style={styles.filterLabel}>Filtra per estat</Text>
       <View style={styles.filters}>
         {(['all', 'idea', 'purchased', 'given', 'discarded'] as const).map(
@@ -473,7 +466,9 @@ const styles = StyleSheet.create({
   heading: {
     alignItems: 'center',
     gap: theme.spacing.md,
-    paddingVertical: theme.spacing.lg,
+    backgroundColor: theme.colors.surfaceAccent,
+    borderRadius: theme.radius.lg,
+    padding: theme.spacing.xl,
   },
   avatar: {
     alignItems: 'center',
@@ -486,7 +481,7 @@ const styles = StyleSheet.create({
   avatarText: { color: theme.colors.primary, fontSize: 30, fontWeight: '700' },
   title: {
     color: theme.colors.text,
-    fontSize: theme.typography.title,
+    fontSize: theme.typography.heading,
     fontWeight: '700',
   },
   notes: {
@@ -521,6 +516,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.surfaceMuted,
     borderRadius: theme.radius.pill,
     paddingHorizontal: theme.spacing.md,
+    minHeight: 40,
     paddingVertical: theme.spacing.sm,
   },
   filterChipSelected: { backgroundColor: theme.colors.primary },

@@ -240,6 +240,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.xl,
     paddingVertical: theme.spacing.xl,
     gap: theme.spacing.lg,
+    paddingTop: theme.spacing.xxl,
   },
   eyebrow: {
     color: theme.colors.primary,
@@ -249,7 +250,7 @@ const styles = StyleSheet.create({
   },
   title: {
     color: theme.colors.text,
-    fontSize: theme.typography.title,
+    fontSize: theme.typography.heading,
     fontWeight: '700',
   },
   description: {

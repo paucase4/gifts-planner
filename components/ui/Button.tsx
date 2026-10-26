@@ -7,7 +7,7 @@ type ButtonProps = {
   onPress: () => void;
   disabled?: boolean;
   loading?: boolean;
-  variant?: 'primary' | 'secondary';
+  variant?: 'primary' | 'secondary' | 'quiet';
 };
 
 export function Button({
@@ -28,6 +28,7 @@ export function Button({
       style={({ pressed }) => [
         styles.button,
         variant === 'secondary' && styles.secondary,
+        variant === 'quiet' && styles.quiet,
         pressed && !isDisabled && styles.pressed,
         isDisabled && styles.disabled,
       ]}
@@ -38,10 +39,7 @@ export function Button({
         />
       ) : (
         <Text
-          style={[
-            styles.label,
-            variant === 'secondary' && styles.secondaryLabel,
-          ]}
+          style={[styles.label, variant !== 'primary' && styles.secondaryLabel]}
         >
           {label}
         </Text>
@@ -56,10 +54,15 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.primary,
     borderRadius: theme.radius.md,
     justifyContent: 'center',
-    minHeight: 52,
+    minHeight: 48,
     paddingHorizontal: theme.spacing.xl,
   },
   secondary: { backgroundColor: theme.colors.surfaceMuted },
+  quiet: {
+    backgroundColor: 'transparent',
+    borderColor: theme.colors.border,
+    borderWidth: 1,
+  },
   pressed: { backgroundColor: theme.colors.primaryPressed },
   disabled: { opacity: 0.65 },
   label: {

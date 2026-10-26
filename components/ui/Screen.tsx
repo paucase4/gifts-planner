@@ -77,6 +77,12 @@ export function Screen({
 
 const styles = StyleSheet.create({
   safeArea: { backgroundColor: theme.colors.background, flex: 1 },
-  content: { flexGrow: 1, padding: theme.spacing.xl },
+  content: {
+    flexGrow: 1,
+    gap: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.lg,
+    paddingTop: theme.spacing.lg,
+    paddingBottom: theme.spacing.xxxl,
+  },
   fill: { flex: 1 },
 });

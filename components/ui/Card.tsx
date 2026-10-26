@@ -14,8 +14,13 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: theme.colors.surface,
     borderColor: theme.colors.border,
-    borderRadius: theme.radius.lg,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: theme.radius.md,
+    borderWidth: 1,
+    shadowColor: '#252B26',
+    shadowOffset: { height: 2, width: 0 },
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 1,
     padding: theme.spacing.lg,
   },
 });

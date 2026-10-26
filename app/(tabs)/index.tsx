@@ -343,7 +343,11 @@ function EventCard({
 
 const styles = StyleSheet.create({
   screenContent: { gap: theme.spacing.lg },
-  heading: { gap: theme.spacing.sm, marginBottom: theme.spacing.xs },
+  heading: {
+    gap: theme.spacing.sm,
+    marginBottom: theme.spacing.sm,
+    paddingTop: theme.spacing.sm,
+  },
   eyebrow: {
     color: theme.colors.accent,
     fontSize: theme.typography.caption,
@@ -352,7 +356,7 @@ const styles = StyleSheet.create({
   },
   title: {
     color: theme.colors.text,
-    fontSize: theme.typography.title,
+    fontSize: theme.typography.heading,
     fontWeight: '700',
     lineHeight: 36,
   },
@@ -386,7 +390,7 @@ const styles = StyleSheet.create({
   calendar: {
     backgroundColor: theme.colors.surface,
     borderColor: theme.colors.border,
-    borderRadius: theme.radius.lg,
+    borderRadius: theme.radius.md,
     borderWidth: StyleSheet.hairlineWidth,
     gap: theme.spacing.lg,
     padding: theme.spacing.lg,
@@ -454,10 +458,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     gap: theme.spacing.md,
+    minHeight: 88,
   },
   dateBadge: {
     alignItems: 'center',
-    backgroundColor: theme.colors.surfaceMuted,
+    backgroundColor: theme.colors.surfaceAccent,
     borderRadius: theme.radius.md,
     height: 56,
     justifyContent: 'center',

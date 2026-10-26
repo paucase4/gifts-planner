@@ -107,7 +107,11 @@ export default function PeopleListScreen() {
 }
 
 const styles = StyleSheet.create({
-  heading: { gap: theme.spacing.sm, marginBottom: theme.spacing.lg },
+  heading: {
+    gap: theme.spacing.sm,
+    marginBottom: theme.spacing.sm,
+    paddingTop: theme.spacing.sm,
+  },
   eyebrow: {
     color: theme.colors.accent,
     fontSize: theme.typography.caption,
@@ -116,7 +120,7 @@ const styles = StyleSheet.create({
   },
   title: {
     color: theme.colors.text,
-    fontSize: theme.typography.title,
+    fontSize: theme.typography.heading,
     fontWeight: '700',
   },
   description: {
@@ -129,14 +133,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     gap: theme.spacing.md,
+    minHeight: 80,
   },
   initial: {
     alignItems: 'center',
-    backgroundColor: theme.colors.surfaceMuted,
+    backgroundColor: theme.colors.surfaceAccent,
     borderRadius: theme.radius.pill,
-    height: 44,
+    height: 48,
     justifyContent: 'center',
-    width: 44,
+    width: 48,
   },
   initialText: {
     color: theme.colors.primary,

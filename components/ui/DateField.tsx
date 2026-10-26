@@ -94,6 +94,11 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     padding: theme.spacing.sm,
   },
-  doneButton: { alignItems: 'flex-end', padding: theme.spacing.md },
+  doneButton: {
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+    minHeight: 44,
+    padding: theme.spacing.md,
+  },
   doneText: { color: theme.colors.primary, fontWeight: '700' },
 });
