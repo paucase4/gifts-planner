@@ -1,5 +1,9 @@
 import type { PropsWithChildren } from 'react';
 import {
+  KeyboardAwareScrollView,
+  KeyboardToolbar,
+} from 'react-native-keyboard-controller';
+import {
   ScrollView,
   StyleSheet,
   View,
@@ -12,12 +16,14 @@ import { theme } from '@/constants/theme';
 
 type ScreenProps = PropsWithChildren<{
   contentContainerStyle?: StyleProp<ViewStyle>;
+  keyboardAware?: boolean;
   scroll?: boolean;
 }>;
 
 export function Screen({
   children,
   contentContainerStyle,
+  keyboardAware = false,
   scroll = true,
 }: ScreenProps) {
   return (
@@ -25,9 +31,37 @@ export function Screen({
       edges={['top', 'right', 'bottom', 'left']}
       style={styles.safeArea}
     >
-      {scroll ? (
+      {scroll && keyboardAware ? (
+        <>
+          <KeyboardAwareScrollView
+            bottomOffset={theme.spacing.lg}
+            contentContainerStyle={[styles.content, contentContainerStyle]}
+            keyboardDismissMode="none"
+            keyboardShouldPersistTaps="handled"
+          >
+            {children}
+          </KeyboardAwareScrollView>
+          <KeyboardToolbar
+            theme={{
+              light: {
+                primary: theme.colors.primary,
+                disabled: theme.colors.textMuted,
+                background: theme.colors.surface,
+                ripple: theme.colors.surfaceMuted,
+              },
+              dark: {
+                primary: theme.colors.primary,
+                disabled: theme.colors.textMuted,
+                background: theme.colors.surface,
+                ripple: theme.colors.surfaceMuted,
+              },
+            }}
+          />
+        </>
+      ) : scroll ? (
         <ScrollView
           contentContainerStyle={[styles.content, contentContainerStyle]}
+          keyboardDismissMode="none"
           keyboardShouldPersistTaps="handled"
         >
           {children}

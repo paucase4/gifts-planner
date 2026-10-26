@@ -1,3 +1,4 @@
+import { forwardRef } from 'react';
 import {
   StyleSheet,
   Text,
@@ -13,26 +14,29 @@ type TextFieldProps = Omit<TextInputProps, 'style'> & {
   error?: string;
 };
 
-export function TextField({ label, error, ...inputProps }: TextFieldProps) {
-  const isMultiline = Boolean(inputProps.multiline);
-  return (
-    <View style={styles.container}>
-      <Text style={styles.label}>{label}</Text>
-      <TextInput
-        accessibilityLabel={label}
-        placeholderTextColor={theme.colors.textMuted}
-        selectionColor={theme.colors.primary}
-        style={[
-          styles.input,
-          isMultiline && styles.multiline,
-          error ? styles.inputError : undefined,
-        ]}
-        {...inputProps}
-      />
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-    </View>
-  );
-}
+export const TextField = forwardRef<TextInput, TextFieldProps>(
+  function TextField({ label, error, ...inputProps }, ref) {
+    const isMultiline = Boolean(inputProps.multiline);
+    return (
+      <View style={styles.container}>
+        <Text style={styles.label}>{label}</Text>
+        <TextInput
+          accessibilityLabel={label}
+          placeholderTextColor={theme.colors.textMuted}
+          ref={ref}
+          selectionColor={theme.colors.primary}
+          style={[
+            styles.input,
+            isMultiline && styles.multiline,
+            error ? styles.inputError : undefined,
+          ]}
+          {...inputProps}
+        />
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+      </View>
+    );
+  },
+);
 
 const styles = StyleSheet.create({
   container: { gap: theme.spacing.xs },

@@ -35,7 +35,7 @@ export default function NewPersonScreen() {
   });
 
   return (
-    <Screen contentContainerStyle={styles.content}>
+    <Screen contentContainerStyle={styles.content} keyboardAware>
       <Text style={styles.heading}>A qui vols recordar-li les dates?</Text>
       <Controller
         control={form.control}

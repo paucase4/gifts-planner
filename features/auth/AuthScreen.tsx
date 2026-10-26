@@ -8,14 +8,8 @@ import {
 } from 'firebase/auth';
 import * as WebBrowser from 'expo-web-browser';
 import { useIdTokenAuthRequest } from 'expo-auth-session/providers/google';
-import { useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { useRef, useState } from 'react';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -39,6 +33,8 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
   const [isGoogleSubmitting, setIsGoogleSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const emailInput = useRef<TextInput>(null);
+  const passwordInput = useRef<TextInput>(null);
 
   const [request, , promptAsync] = useIdTokenAuthRequest({
     webClientId:
@@ -52,8 +48,8 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
 
   const isGoogleConfigured = Boolean(
     process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID &&
-      process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID &&
-      process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
+    process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID &&
+    process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
   );
 
   if (session) {
@@ -137,10 +133,7 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
         throw new Error('Google no ha retornat un token d’identitat.');
       }
 
-      await signInWithCredential(
-        auth,
-        GoogleAuthProvider.credential(idToken),
-      );
+      await signInWithCredential(auth, GoogleAuthProvider.credential(idToken));
     } catch (error) {
       setErrorMessage(
         error instanceof Error
@@ -153,103 +146,99 @@ export function AuthScreen({ mode }: { mode: AuthMode }) {
   }
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={styles.keyboardView}
-    >
-      <Screen contentContainerStyle={styles.container}>
-        <Text style={styles.eyebrow}>OCASIONS I REGALS</Text>
-        <Text style={styles.title}>
-          {isSignUp ? 'Crea el teu compte' : 'Benvingut/da'}
-        </Text>
-        <Text style={styles.description}>
-          Guarda les dates importants i les idees de regal en un sol lloc.
-        </Text>
+    <Screen contentContainerStyle={styles.container} keyboardAware>
+      <Text style={styles.eyebrow}>OCASIONS I REGALS</Text>
+      <Text style={styles.title}>
+        {isSignUp ? 'Crea el teu compte' : 'Benvingut/da'}
+      </Text>
+      <Text style={styles.description}>
+        Guarda les dates importants i les idees de regal en un sol lloc.
+      </Text>
 
-        {!isFirebaseConfigured && (
-          <Card style={styles.notice}>
-            <Text style={styles.noticeText}>
-              Per activar el compte, configura les dades de Firebase al fitxer
-              .env.
-            </Text>
-          </Card>
-        )}
-
-        {isSignUp && (
-          <TextField
-            autoCapitalize="words"
-            autoComplete="name"
-            label="Nom (opcional)"
-            onChangeText={setDisplayName}
-            placeholder="Com et podem dir?"
-            returnKeyType="next"
-            value={displayName}
-          />
-        )}
-        <TextField
-          autoCapitalize="none"
-          autoComplete="email"
-          label="Email"
-          keyboardType="email-address"
-          onChangeText={setEmail}
-          placeholder="nom@exemple.com"
-          returnKeyType="next"
-          textContentType="emailAddress"
-          value={email}
-        />
-        <TextField
-          autoCapitalize="none"
-          autoComplete={isSignUp ? 'new-password' : 'current-password'}
-          label="Contrasenya"
-          onChangeText={setPassword}
-          onSubmitEditing={() => void handleSubmit()}
-          placeholder="Mínim 8 caràcters"
-          returnKeyType="go"
-          secureTextEntry
-          textContentType={isSignUp ? 'newPassword' : 'password'}
-          value={password}
-        />
-
-        {errorMessage && <Text style={styles.error}>{errorMessage}</Text>}
-        {successMessage && <Text style={styles.success}>{successMessage}</Text>}
-
-        <Button
-          label={isSignUp ? 'Crea el compte' : 'Inicia sessió'}
-          loading={isSubmitting || isGoogleSubmitting}
-          onPress={() => void handleSubmit()}
-        />
-
-        <Button
-          label="Continua amb Google"
-          loading={isGoogleSubmitting}
-          disabled={isSubmitting}
-          onPress={() => void handleGoogleSignIn()}
-          variant="secondary"
-        />
-
-        <View style={styles.footer}>
-          <Text style={styles.footerText}>
-            {isSignUp ? 'Ja tens compte?' : 'Encara no tens compte?'}
+      {!isFirebaseConfigured && (
+        <Card style={styles.notice}>
+          <Text style={styles.noticeText}>
+            Per activar el compte, configura les dades de Firebase al fitxer
+            .env.
           </Text>
-          <Link
-            href={isSignUp ? '/(auth)/sign-in' : '/(auth)/sign-up'}
-            style={styles.link}
-          >
-            {isSignUp ? ' Inicia sessió' : ' Registra’t'}
-          </Link>
-        </View>
-      </Screen>
-    </KeyboardAvoidingView>
+        </Card>
+      )}
+
+      {isSignUp && (
+        <TextField
+          autoCapitalize="words"
+          autoComplete="name"
+          label="Nom (opcional)"
+          onChangeText={setDisplayName}
+          onSubmitEditing={() => emailInput.current?.focus()}
+          placeholder="Com et podem dir?"
+          returnKeyType="next"
+          value={displayName}
+        />
+      )}
+      <TextField
+        autoCapitalize="none"
+        autoComplete="email"
+        label="Email"
+        keyboardType="email-address"
+        onChangeText={setEmail}
+        onSubmitEditing={() => passwordInput.current?.focus()}
+        placeholder="nom@exemple.com"
+        ref={emailInput}
+        returnKeyType="next"
+        textContentType="emailAddress"
+        value={email}
+      />
+      <TextField
+        autoCapitalize="none"
+        autoComplete={isSignUp ? 'new-password' : 'current-password'}
+        label="Contrasenya"
+        onChangeText={setPassword}
+        onSubmitEditing={() => void handleSubmit()}
+        ref={passwordInput}
+        placeholder="Mínim 8 caràcters"
+        returnKeyType="go"
+        secureTextEntry
+        textContentType={isSignUp ? 'newPassword' : 'password'}
+        value={password}
+      />
+
+      {errorMessage && <Text style={styles.error}>{errorMessage}</Text>}
+      {successMessage && <Text style={styles.success}>{successMessage}</Text>}
+
+      <Button
+        label={isSignUp ? 'Crea el compte' : 'Inicia sessió'}
+        loading={isSubmitting || isGoogleSubmitting}
+        onPress={() => void handleSubmit()}
+      />
+
+      <Button
+        label="Continua amb Google"
+        loading={isGoogleSubmitting}
+        disabled={isSubmitting}
+        onPress={() => void handleGoogleSignIn()}
+        variant="secondary"
+      />
+
+      <View style={styles.footer}>
+        <Text style={styles.footerText}>
+          {isSignUp ? 'Ja tens compte?' : 'Encara no tens compte?'}
+        </Text>
+        <Link
+          href={isSignUp ? '/(auth)/sign-in' : '/(auth)/sign-up'}
+          style={styles.link}
+        >
+          {isSignUp ? ' Inicia sessió' : ' Registra’t'}
+        </Link>
+      </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  keyboardView: { flex: 1, backgroundColor: theme.colors.background },
   container: {
-    flex: 1,
-    justifyContent: 'center',
     paddingHorizontal: theme.spacing.xl,
-    paddingVertical: theme.spacing.xxl,
+    paddingVertical: theme.spacing.xl,
     gap: theme.spacing.lg,
   },
   eyebrow: {

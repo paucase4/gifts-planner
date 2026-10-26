@@ -28,6 +28,7 @@ export default function TabLayout() {
         tabBarActiveTintColor: theme.colors.primary,
         tabBarInactiveTintColor: theme.colors.textMuted,
         tabBarStyle: { backgroundColor: theme.colors.surface },
+        tabBarHideOnKeyboard: true,
         headerShown,
         headerTintColor: theme.colors.text,
         sceneStyle: { backgroundColor: theme.colors.background },

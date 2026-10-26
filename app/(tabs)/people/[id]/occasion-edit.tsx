@@ -125,7 +125,7 @@ function EditOccasionForm({
   }
 
   return (
-    <Screen contentContainerStyle={styles.content}>
+    <Screen contentContainerStyle={styles.content} keyboardAware>
       <Controller
         control={form.control}
         name="title"
