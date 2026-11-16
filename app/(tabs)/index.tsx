@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -7,14 +7,20 @@ import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { FeedbackState } from '@/components/ui/FeedbackState';
 import { Screen } from '@/components/ui/Screen';
+import { TextField } from '@/components/ui/TextField';
 import { theme } from '@/constants/theme';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { listPeople } from '@/features/people/people-service';
 import {
   daysBetween,
   toDateKey,
   type OccasionOccurrence,
 } from '@/features/occasions/date-utils';
-import { listOccurrencesInRange } from '@/features/occasions/occasions-service';
+import {
+  createOccasionsForPeople,
+  listOccurrencesInRange,
+} from '@/features/occasions/occasions-service';
+import { occasionSchema } from '@/features/occasions/occasion-schema';
 import { queryKeys } from '@/features/query/query-keys';
 
 type CalendarMode = 'upcoming' | 'month';
@@ -55,6 +61,15 @@ export default function CalendarScreen() {
   const [mode, setMode] = useState<CalendarMode>('upcoming');
   const [displayedMonth, setDisplayedMonth] = useState(rangeStart);
   const [selectedDate, setSelectedDate] = useState(todayStart);
+  const [isCreatingOccasion, setIsCreatingOccasion] = useState(false);
+  const [occasionTitle, setOccasionTitle] = useState('');
+  const [selectedPersonIds, setSelectedPersonIds] = useState<string[]>([]);
+  const [occasionFormError, setOccasionFormError] = useState<string | null>(
+    null,
+  );
+  const [occasionSuccess, setOccasionSuccess] = useState<string | null>(null);
+  const selectedKey = toDateKey(selectedDate);
+  const queryClient = useQueryClient();
   const occurrencesQuery = useQuery({
     queryKey: queryKeys.upcoming(
       userId,
@@ -64,11 +79,50 @@ export default function CalendarScreen() {
     queryFn: () => listOccurrencesInRange(rangeStart, rangeEnd),
     enabled: Boolean(userId),
   });
+  const peopleQuery = useQuery({
+    queryKey: queryKeys.people(userId),
+    queryFn: listPeople,
+    enabled: Boolean(isCreatingOccasion && userId),
+  });
+  const createOccasionsMutation = useMutation({
+    mutationFn: ({ title, personIds }: { title: string; personIds: string[] }) =>
+      createOccasionsForPeople(
+        personIds,
+        occasionSchema.parse({
+          title,
+          recurrence: 'once',
+          event_date: selectedKey,
+          month: null,
+          day: null,
+          notes: null,
+        }),
+      ),
+    onSuccess: async (_rows, variables) => {
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ['upcoming', userId],
+        }),
+        ...variables.personIds.map((personId) =>
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.occasions(userId, personId),
+          }),
+        ),
+      ]);
+      setIsCreatingOccasion(false);
+      setOccasionTitle('');
+      setSelectedPersonIds([]);
+      setOccasionFormError(null);
+      setOccasionSuccess(
+        variables.personIds.length === 1
+          ? 'Ocasió afegida al calendari.'
+          : `Ocasió afegida per a ${variables.personIds.length} persones.`,
+      );
+    },
+  });
   const occurrences = occurrencesQuery.data ?? [];
   const upcoming = occurrences
     .filter((item) => item.date >= todayStart)
     .slice(0, 10);
-  const selectedKey = toDateKey(selectedDate);
   const selectedOccurrences = occurrences.filter(
     (item) => item.dateKey === selectedKey,
   );
@@ -107,6 +161,41 @@ export default function CalendarScreen() {
     );
     setDisplayedMonth(nextMonth);
     setSelectedDate(nextMonth);
+    setOccasionSuccess(null);
+  }
+
+  function togglePerson(personId: string) {
+    setSelectedPersonIds((selected) =>
+      selected.includes(personId)
+        ? selected.filter((id) => id !== personId)
+        : [...selected, personId],
+    );
+    setOccasionFormError(null);
+  }
+
+  function saveCalendarOccasion() {
+    const parsed = occasionSchema.safeParse({
+      title: occasionTitle,
+      recurrence: 'once',
+      event_date: selectedKey,
+      month: null,
+      day: null,
+      notes: null,
+    });
+    if (!parsed.success) {
+      setOccasionFormError(parsed.error.issues[0]?.message ?? 'Revisa les dades.');
+      return;
+    }
+    if (selectedPersonIds.length === 0) {
+      setOccasionFormError('Tria almenys una persona.');
+      return;
+    }
+    setOccasionFormError(null);
+    setOccasionSuccess(null);
+    createOccasionsMutation.mutate({
+      title: parsed.data.title,
+      personIds: selectedPersonIds,
+    });
   }
 
   function openOccurrence(occurrence: OccasionOccurrence) {
@@ -231,7 +320,10 @@ export default function CalendarScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={`${day} ${monthTitle}${hasEvent ? ', té una ocasió' : ''}`}
                   key={dateKey}
-                  onPress={() => setSelectedDate(date)}
+                  onPress={() => {
+                    setSelectedDate(date);
+                    setOccasionSuccess(null);
+                  }}
                   style={[styles.dayCell, isSelected && styles.selectedDay]}
                 >
                   <Text
@@ -258,6 +350,17 @@ export default function CalendarScreen() {
           <Text style={styles.selectedDateTitle}>
             {formatEventDate(selectedDate)}
           </Text>
+          <Button
+            label="Afegeix ocasió en aquesta data"
+            onPress={() => {
+              setOccasionSuccess(null);
+              setIsCreatingOccasion(true);
+            }}
+            variant="secondary"
+          />
+          {occasionSuccess ? (
+            <Text style={styles.success}>{occasionSuccess}</Text>
+          ) : null}
           {selectedOccurrences.length ? (
             <View style={styles.eventList}>
               {selectedOccurrences.map((occurrence) => (
@@ -274,6 +377,102 @@ export default function CalendarScreen() {
               No hi ha cap ocasió en aquesta data.
             </Text>
           )}
+          {isCreatingOccasion ? (
+            <View style={styles.createForm}>
+              <Text style={styles.formTitle}>Nova ocasió</Text>
+              <TextField
+                autoCapitalize="sentences"
+                label="Nom de l’ocasió"
+                onChangeText={(value) => {
+                  setOccasionTitle(value);
+                  setOccasionFormError(null);
+                }}
+                placeholder="Aniversari, graduació…"
+                value={occasionTitle}
+              />
+              <Text style={styles.formLabel}>Per a qui?</Text>
+              {peopleQuery.isPending ? (
+                <FeedbackState kind="loading" title="Carregant persones…" />
+              ) : peopleQuery.isError ? (
+                <Text style={styles.formError}>
+                  No s’han pogut carregar les persones: {peopleQuery.error.message}
+                </Text>
+              ) : peopleQuery.data?.length ? (
+                <View style={styles.personChoices}>
+                  {peopleQuery.data.map((person) => {
+                    const selected = selectedPersonIds.includes(person.id);
+                    return (
+                      <Pressable
+                        accessibilityRole="checkbox"
+                        accessibilityState={{ checked: selected }}
+                        key={person.id}
+                        onPress={() => togglePerson(person.id)}
+                        style={[
+                          styles.personChoice,
+                          selected && styles.personChoiceSelected,
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.personChoiceText,
+                            selected && styles.personChoiceTextSelected,
+                          ]}
+                        >
+                          {person.name}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ) : (
+                <View style={styles.emptyPeople}>
+                  <Text style={styles.noEvents}>
+                    Encara no tens cap persona desada.
+                  </Text>
+                  <Button
+                    label="Afegeix persona"
+                    onPress={() => router.push('/(tabs)/people/new')}
+                    variant="secondary"
+                  />
+                </View>
+              )}
+              {peopleQuery.data?.length && selectedPersonIds.length === 0 ? (
+                <Text style={styles.formHint}>
+                  Toca una o més persones per seleccionar-les.
+                </Text>
+              ) : null}
+              <Text style={styles.formHint}>
+                Amb diverses persones, es desarà una ocasió vinculada a cada perfil.
+              </Text>
+              {occasionFormError || createOccasionsMutation.isError ? (
+                <Text style={styles.formError}>
+                  {occasionFormError ??
+                    createOccasionsMutation.error?.message ??
+                    'No s’ha pogut desar l’ocasió.'}
+                </Text>
+              ) : null}
+              <Button
+                label={
+                  selectedPersonIds.length > 1
+                    ? `Desa per a ${selectedPersonIds.length} persones`
+                    : 'Desa ocasió'
+                }
+                disabled={
+                  !peopleQuery.data?.length || selectedPersonIds.length === 0
+                }
+                loading={createOccasionsMutation.isPending}
+                onPress={saveCalendarOccasion}
+              />
+              <Button
+                label="Cancel·la"
+                onPress={() => {
+                  setIsCreatingOccasion(false);
+                  setOccasionFormError(null);
+                }}
+                variant="quiet"
+              />
+            </View>
+          ) : null}
         </View>
       )}
     </Screen>
@@ -454,6 +653,50 @@ const styles = StyleSheet.create({
     color: theme.colors.textMuted,
     fontSize: theme.typography.caption,
   },
+  createForm: {
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.md,
+    borderWidth: StyleSheet.hairlineWidth,
+    gap: theme.spacing.md,
+    padding: theme.spacing.md,
+  },
+  formTitle: {
+    color: theme.colors.text,
+    fontSize: theme.typography.subtitle,
+    fontWeight: '700',
+  },
+  formLabel: {
+    color: theme.colors.text,
+    fontSize: theme.typography.caption,
+    fontWeight: '700',
+  },
+  personChoices: { flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm },
+  personChoice: {
+    backgroundColor: theme.colors.surfaceMuted,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.pill,
+    borderWidth: 1,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.sm,
+  },
+  personChoiceSelected: {
+    backgroundColor: theme.colors.primary,
+    borderColor: theme.colors.primary,
+  },
+  personChoiceText: {
+    color: theme.colors.textMuted,
+    fontSize: theme.typography.caption,
+    fontWeight: '600',
+  },
+  personChoiceTextSelected: { color: '#FFFFFF' },
+  emptyPeople: { gap: theme.spacing.sm },
+  formHint: {
+    color: theme.colors.textMuted,
+    fontSize: theme.typography.caption,
+    lineHeight: 20,
+  },
+  formError: { color: theme.colors.error, lineHeight: 20 },
+  success: { color: theme.colors.success, fontWeight: '600' },
   eventCard: {
     alignItems: 'center',
     flexDirection: 'row',

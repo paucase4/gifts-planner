@@ -1,5 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { router, useLocalSearchParams } from 'expo-router';
+import {
+  router,
+  useFocusEffect,
+  useLocalSearchParams,
+} from 'expo-router';
 import {
   Alert,
   Linking,
@@ -9,7 +13,7 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -85,6 +89,14 @@ export default function PersonDetailScreen() {
     queryFn: () => listPersonGiftIdeas(id),
     enabled: Boolean(userId && id),
   });
+  useFocusEffect(
+    useCallback(() => {
+      if (!userId || !id) return;
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.occasions(userId, id),
+      });
+    }, [id, queryClient, userId]),
+  );
   const removePerson = useMutation({
     mutationFn: () => deletePerson(id),
     onSuccess: async () => {

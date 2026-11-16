@@ -30,9 +30,15 @@ import type { OccasionInput } from './occasion-schema';
 export async function listPersonOccasions(
   personId: string,
 ): Promise<OccasionRow[]> {
+  const ownerId = await requireUserId();
   const occasions = await userCollection<OccasionRow>('occasions');
   const snapshot = await getDocs(
-    query(occasions, where('person_id', '==', personId), orderBy('title')),
+    query(
+      occasions,
+      where('owner_id', '==', ownerId),
+      where('person_id', '==', personId),
+      orderBy('title'),
+    ),
   );
   return snapshot.docs.map((item) => ({ ...item.data(), id: item.id }));
 }
@@ -62,6 +68,42 @@ export async function createOccasion(
   return { ...row, id: reference.id };
 }
 
+export async function createOccasionsForPeople(
+  personIds: string[],
+  input: OccasionInput,
+): Promise<OccasionRow[]> {
+  const uniquePersonIds = [...new Set(personIds)];
+  if (uniquePersonIds.length === 0) {
+    throw new Error('Tria almenys una persona.');
+  }
+
+  await Promise.all(uniquePersonIds.map((personId) => getPerson(personId)));
+  const ownerId = await requireUserId();
+  const occasions = await userCollection<OccasionRow>('occasions');
+  const now = new Date().toISOString();
+  const batch = writeBatch(db);
+  const rows = uniquePersonIds.map((personId) => {
+    const row = {
+      owner_id: ownerId,
+      person_id: personId,
+      title: input.title,
+      recurrence: input.recurrence,
+      event_date: input.recurrence === 'once' ? input.event_date || null : null,
+      month: input.recurrence === 'yearly' ? input.month || null : null,
+      day: input.recurrence === 'yearly' ? input.day || null : null,
+      notes: input.notes || null,
+      created_at: now,
+      updated_at: now,
+    };
+    const reference = doc(occasions);
+    batch.set(reference, row);
+    return { ...row, id: reference.id };
+  });
+
+  await batch.commit();
+  return rows;
+}
+
 export async function updateOccasion(
   occasionId: string,
   input: OccasionInput,
@@ -84,9 +126,11 @@ export async function updateOccasion(
 }
 
 export async function deleteOccasion(occasionId: string): Promise<void> {
+  const ownerId = await requireUserId();
   const gifts = await getDocs(
     query(
       await userCollection<GiftIdeaRow>('gift_ideas'),
+      where('owner_id', '==', ownerId),
       where('occasion_id', '==', occasionId),
     ),
   );
@@ -107,12 +151,20 @@ export async function listOccurrencesInRange(
   start: Date,
   end: Date,
 ): Promise<OccasionOccurrence[]> {
+  const ownerId = await requireUserId();
   const occasions = await userCollection<OccasionRow>('occasions');
   const [yearlyResult, onceResult, people] = await Promise.all([
-    getDocs(query(occasions, where('recurrence', '==', 'yearly'))),
     getDocs(
       query(
         occasions,
+        where('owner_id', '==', ownerId),
+        where('recurrence', '==', 'yearly'),
+      ),
+    ),
+    getDocs(
+      query(
+        occasions,
+        where('owner_id', '==', ownerId),
         where('recurrence', '==', 'once'),
         where('event_date', '>=', toDateKey(start)),
         where('event_date', '<=', toDateKey(end)),

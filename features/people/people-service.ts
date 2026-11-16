@@ -35,8 +35,11 @@ function normalizePerson(data: Omit<PersonRow, 'id'>, id: string): PersonRow {
 }
 
 export async function listPeople(): Promise<PersonRow[]> {
+  const ownerId = await requireUserId();
   const people = await userCollection<PersonRow>('people');
-  const snapshot = await getDocs(query(people, orderBy('name')));
+  const snapshot = await getDocs(
+    query(people, where('owner_id', '==', ownerId), orderBy('name')),
+  );
   return snapshot.docs.map((item) => normalizePerson(item.data(), item.id));
 }
 
@@ -86,17 +89,19 @@ export async function updatePerson(
 }
 
 export async function deletePerson(personId: string): Promise<void> {
-  await requireUserId();
+  const ownerId = await requireUserId();
   const [occasions, gifts] = await Promise.all([
     getDocs(
       query(
         await userCollection<OccasionRow>('occasions'),
+        where('owner_id', '==', ownerId),
         where('person_id', '==', personId),
       ),
     ),
     getDocs(
       query(
         await userCollection<GiftIdeaRow>('gift_ideas'),
+        where('owner_id', '==', ownerId),
         where('person_id', '==', personId),
       ),
     ),

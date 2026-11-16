@@ -1,4 +1,4 @@
-import { forwardRef } from 'react';
+import { forwardRef, type ComponentRef } from 'react';
 import {
   StyleSheet,
   Text,
@@ -14,7 +14,7 @@ type TextFieldProps = Omit<TextInputProps, 'style'> & {
   error?: string;
 };
 
-export const TextField = forwardRef<TextInput, TextFieldProps>(
+export const TextField = forwardRef<ComponentRef<typeof TextInput>, TextFieldProps>(
   function TextField({ label, error, ...inputProps }, ref) {
     const isMultiline = Boolean(inputProps.multiline);
     return (

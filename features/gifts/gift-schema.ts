@@ -19,9 +19,12 @@ export const giftIdeaSchema = z.object({
   product_url: z
     .string()
     .trim()
-    .url('Escriu un enllaç vàlid.')
     .refine(
-      (value) => /^https?:\/\//i.test(value),
+      (value) => value === '' || z.string().url().safeParse(value).success,
+      'Escriu un enllaç vàlid.',
+    )
+    .refine(
+      (value) => value === '' || /^https?:\/\//i.test(value),
       'L’enllaç ha de començar amb http o https.',
     )
     .nullable()

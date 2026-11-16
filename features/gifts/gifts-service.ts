@@ -45,10 +45,12 @@ async function validateRelations(
 export async function listPersonGiftIdeas(
   personId: string,
 ): Promise<GiftIdeaRow[]> {
+  const ownerId = await requireUserId();
   const gifts = await userCollection<GiftIdeaRow>('gift_ideas');
   const snapshot = await getDocs(
     query(
       gifts,
+      where('owner_id', '==', ownerId),
       where('person_id', '==', personId),
       orderBy('created_at', 'desc'),
     ),
